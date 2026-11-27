@@ -3,10 +3,10 @@ use raylib::prelude::*;
 
 const W: i32 = 2048;
 const H: i32 = 1562;
-const RANGE: f32 = 50.0;
+const RANGE: f32 = 30.0;
 const BASE_SPEED: f32 = 5.0;
-const TURN_RATE: f32 = 0.01;
-const POPULATION: usize = 2000;
+const TURN_RATE: f32 = 0.05;
+const POPULATION: usize = 1500;
 const COS_HALF_FOV: f32 = 0.5; // FOV 120 degrees
 
 struct Birb {
