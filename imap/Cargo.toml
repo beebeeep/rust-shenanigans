@@ -1,0 +1,10 @@
+[package]
+name = "imap"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+env_logger = "0.11.11"
+imap-types = { version = "1.0.0", features = ["ext_condstore_qresync"] }
+io-imap = "0.7.1"
+url = "2.5.8"
