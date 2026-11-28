@@ -1,18 +1,19 @@
 use rand::prelude::*;
 use raylib::prelude::*;
 
-const W: i32 = 2048;
-const H: i32 = 1562;
 const RANGE: f32 = 30.0;
 const BASE_SPEED: f32 = 5.0;
 const TURN_RATE: f32 = 0.05;
 const POPULATION: usize = 1500;
 const COS_HALF_FOV: f32 = 0.5; // FOV 120 degrees
+const WHACKINESS: f32 = 0.05;
 
 struct Birb {
     pos: Vector2,
     speed: Vector2,
     delta: f32,
+    whackiness: f32,
+    rabidness: f32,
 }
 
 impl Birb {
@@ -40,9 +41,9 @@ struct Grid {
 }
 
 impl Grid {
-    fn new() -> Self {
-        let cols = (W as f32 / RANGE).ceil() as usize;
-        let rows = (H as f32 / RANGE).ceil() as usize;
+    fn new(w: i32, h: i32) -> Self {
+        let cols = (w as f32 / RANGE).ceil() as usize;
+        let rows = (h as f32 / RANGE).ceil() as usize;
         Grid {
             cols,
             rows,
@@ -93,7 +94,7 @@ impl Grid {
     }
 }
 
-fn update(birbs: &mut Vec<Birb>, grid: &mut Grid, _: f64) {
+fn update(birbs: &mut Vec<Birb>, grid: &mut Grid, t: f64, w: i32, h: i32) {
     grid.rebuild(birbs);
     for i in 0..birbs.len() {
         let birb = &birbs[i];
@@ -114,44 +115,53 @@ fn update(birbs: &mut Vec<Birb>, grid: &mut Grid, _: f64) {
                 }
             })
             .sum();
-        birbs[i].delta = delta;
+        birbs[i].delta = delta
+            + birbs[i].whackiness
+                // * (rand::random::<f32>() - 0.5)
+                * f32::sin(birbs[i].rabidness* t.rem_euclid(2.0 * PI) as f32);
     }
     for b in birbs {
         b.speed = b.speed.rotate(-b.delta);
         b.pos += b.speed;
-        if b.pos.x > W as f32 {
+        if b.pos.x > w as f32 {
             b.pos.x = 0.0
         }
         if b.pos.x < 0.0 {
-            b.pos.x = W as f32
+            b.pos.x = w as f32
         }
-        if b.pos.y > H as f32 {
+        if b.pos.y > h as f32 {
             b.pos.y = 0.0
         }
         if b.pos.y < 0.0 {
-            b.pos.y = H as f32
+            b.pos.y = h as f32
         }
     }
 }
 
 fn main() {
+    let (mut rl, thread) = raylib::init().fullscreen().title("Murmurations").build();
+    let w = rl.get_render_width();
+    let h = rl.get_render_height();
     let mut rng = rand::rng();
     let mut birbs = Vec::with_capacity(POPULATION);
     for _ in 0..birbs.capacity() {
         birbs.push(Birb {
             pos: Vector2::new(
-                rng.random_range(0.0..W as f64) as f32,
-                rng.random_range(0.0..H as f64) as f32,
+                rng.random_range(0.0..w as f64) as f32,
+                rng.random_range(0.0..h as f64) as f32,
             ),
             speed: Vector2::new(rng.random::<f32>() - 0.5, rng.random::<f32>() - 0.5).normalize()
                 * BASE_SPEED,
             delta: 0.0,
+            whackiness: WHACKINESS * rng.random::<f32>(),
+            rabidness: rng.random_range(2.0..5.0),
         });
     }
 
-    let mut grid = Grid::new();
+    let mut grid = Grid::new(w, h);
 
-    let (mut rl, thread) = raylib::init().size(W, H).title("Murmurations").build();
+    // let (mut rl, thread) = raylib::init().size(W, H).title("Murmurations").build();
+
     rl.set_target_fps(60);
     // let mut birbs = vec![
     //     Birb {
@@ -170,7 +180,7 @@ fn main() {
         let t = rl.get_time();
         let mut dh = rl.begin_drawing(&thread);
         dh.clear_background(Color::BLACK);
-        update(&mut birbs, &mut grid, t);
+        update(&mut birbs, &mut grid, t, w, h);
         for b in &birbs {
             b.render(&mut dh);
         }
